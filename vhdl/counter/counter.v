@@ -9,8 +9,8 @@ module HCounter (
     if (rst) begin
       count <= 11'b0;  // Reset the counter to zero when rst is asserted
     end else begin
-      if (count == 11'd1056) begin  // Check if the counter is at 1056
-        count <= 11'b0;  // Reset the counter when it reaches 1056
+      if (count == 11'd1055) begin  // Last tick of the line, 0 to 1055 is 1056 ticks
+        count <= 11'b0;  // Start the next line
         int_reset <= 1; // Reset the internal counter
       end else begin
         count <= count + 1;  // Increment the counter
@@ -30,8 +30,8 @@ module VCounter (
     if (rst) begin
       count <= 10'b0;  // Reset the counter to zero when rst is asserted
     end else begin
-      if (count == 10'd628) begin  // Check if the counter is at 628
-        count <= 10'b0;  // Reset the counter when it reaches 628
+      if (count == 10'd627) begin  // Last line of the frame, 0 to 627 is 628 lines
+        count <= 10'b0;  // Start the next frame
         int_reset <= 1; // Reset the internal counter
       end else begin
         count <= count + 1;  // Increment the counter

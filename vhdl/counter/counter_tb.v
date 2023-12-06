@@ -1,5 +1,5 @@
 `include "counter.v"  // Include the module we want to test
-`timescale 1ns/1ns  // Specify timescale for simulation
+`timescale 1ns/100ps  // 100ps steps, the clock toggles every 12.5 ns
 
 module tb_counter;
   reg clk;  // Clock signal
@@ -30,7 +30,7 @@ module tb_counter;
     #10 rst = 0;
 
     // Run the simulation for sufficient time
-    #27469 $finish;  // Terminate simulation after 53,000 ns (enough time for the counter to reach 1056 and reset)
+    #26400 $finish;  // One line, 1056 ticks of 25 ns
   end
 
 endmodule

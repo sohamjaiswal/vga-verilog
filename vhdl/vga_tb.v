@@ -2,26 +2,25 @@
 `include "./counter/counter.v"
 `include "./srff/srff.v"
 `include "./img_eeprom/img_eeprom.v"
-`timescale 1ns/1ns
+`timescale 1ns/100ps
 
 module tb_vga;
   reg clk;  // Clock signal
   reg rst;  // Reset signal
-  reg [23:0] dump [0:47999];
   wire [10:0] Hcount;  // Counter output
   wire HReset;
   wire [9:0] Vcount;  // Counter output
   wire VReset;
 
-  wire match1056;
-  wire match800;
+  wire match1055;
+  wire match799;
   wire match840;
   wire match968;
 
+  wire match599;
   wire match600;
-  wire match628;
-  wire match601;
-  wire match605;
+  wire match604;
+  wire match627;
 
   wire isDrawingPixels;
   wire isDrawingLines;
@@ -44,33 +43,35 @@ module tb_vga;
   );
 
   // Horizontal sync logic
-  Comparator11 comparator1056_inst (
+  // A flip flop answers one tick after its comparator, so drawing is on from tick 0 to 799.
+  // The pixel comes out of the storage another tick later, together with the sync pulse.
+  Comparator11 comparator1055_inst (
     .input_value(Hcount),
-    .loaded_value(11'b10000100000), // Wave end value
-    .match(match1056)
+    .loaded_value(11'd1055), // Last tick of the line
+    .match(match1055)
   );
 
-  Comparator11 comparator800_inst (
+  Comparator11 comparator799_inst (
     .input_value(Hcount),
-    .loaded_value(11'b1100100000), // Drawing end value
-    .match(match800)
+    .loaded_value(11'd799), // Last tick with a pixel
+    .match(match799)
   );
 
   Comparator11 comparator840_inst (
     .input_value(Hcount),
-    .loaded_value(11'b1101001000), // HSync end value
+    .loaded_value(11'd840), // HSync start value
     .match(match840)
   );
 
   Comparator11 comparator968_inst (
     .input_value(Hcount),
-    .loaded_value(11'b1111001000), // HSync end value
+    .loaded_value(11'd968), // HSync end value
     .match(match968)
   );
 
   SRFlipFlopDef1 isDrawing_srff_inst ( // default 1 sr flipflop
-    .S(match1056),
-    .R(match800),
+    .S(match1055),
+    .R(match799),
     .clk(clk),
     .Q(isDrawingPixels)
   );
@@ -91,46 +92,47 @@ module tb_vga;
   );
 
   // Vertical sync logic
+  Comparator10 comparator599_inst (
+    .input_value(Vcount),
+    .loaded_value(10'd599), // Last line with pixels
+    .match(match599)
+  );
+
   Comparator10 comparator600_inst (
     .input_value(Vcount),
-    .loaded_value(10'b1001011000), // Drawing start value
+    .loaded_value(10'd600), // Last line before VSync
     .match(match600)
   );
 
-  Comparator10 comparator601_inst (
+  Comparator10 comparator604_inst (
     .input_value(Vcount),
-    .loaded_value(10'b1001011001), // Drawing end value
-    .match(match628)
+    .loaded_value(10'd604), // Last line of VSync
+    .match(match604)
   );
 
-  Comparator10 comparator605_inst (
+  Comparator10 comparator627_inst (
     .input_value(Vcount),
-    .loaded_value(10'b1001011101), // Drawing end value
-    .match(match601)
+    .loaded_value(10'd627), // Last line of the frame
+    .match(match627)
   );
 
-  Comparator10 comparator628_inst (
-    .input_value(Vcount),
-    .loaded_value(10'b1001110100), // Drawing end value
-    .match(match605)
-  );
-
+  // Like the line counter, these only move when a line has ended
   SRFlipFlopDef1 isDrawingLines_srff_inst ( // default 1 sr flipflop
-    .S(match628),
-    .R(match600),
-    .clk(clk),
+    .S(match627),
+    .R(match599),
+    .clk(HReset),
     .Q(isDrawingLines)
   );
 
   SRFlipFlopDef0 isVSyncing_srff_inst ( // default 0 sr flip flop
-    .S(match601),
-    .R(match605),
-    .clk(clk),
+    .S(match600),
+    .R(match604),
+    .clk(HReset),
     .Q(isVSyncing)
   );
 
-  assign hSyncPulse = ~isHSyncing; // hSyncPulse active low when horizontal sync
-  assign vSyncPulse = ~isVSyncing; // vSyncPulse active low when vertical sync
+  assign hSyncPulse = isHSyncing; // active high, as 800x600 at 60 Hz wants it
+  assign vSyncPulse = isVSyncing; // active high too
 
   // get pixel data from dump
   imgStorage imgStorage_inst (
@@ -162,11 +164,11 @@ module tb_vga;
     #10 rst = 0;
 
     // Run the simulation for sufficient time
-    // single line 
-    // #27469 $finish; 
+    // single line
+    // #26400 $finish;
     // double line (vertical match action)
-    // #54938 $finish;  
-    // multiline (vsync action) [~0.017278001 second (~60hz)]
-    #17305470 $finish;
+    // #52800 $finish;
+    // whole frame, 1056 x 628 ticks of 25 ns [~0.0166 second (~60hz)]
+    #16579200 $finish;
   end
 endmodule

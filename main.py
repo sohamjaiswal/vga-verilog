@@ -13,9 +13,10 @@ def main():
   # Resize the image
   # resize_image(input_image_path, output_image_path)
   pixels = get_image_colors(input_image_path)
-  for i in range(0, 800):
-    for j in range(0, 600):
-      hex_vals.append("%02x%02x%02x" % pixels[i, j])
+  # row by row, the order the monitor draws in
+  for y in range(0, 600):
+    for x in range(0, 800):
+      hex_vals.append("%02x%02x%02x" % pixels[x, y])
   save_output(output_path, hex_vals)
   
 if __name__ == "__main__":
